@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gaze viewer: Immersive Theater</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root, .viz-root {
+      color-scheme: dark;
+      --surface-1: #191919; --surface-0: #111113; --line: #2e2e33;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--surface-0); }
+    .viz-root { color: var(--text-primary); max-width: 1200px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .sub { color: var(--text-secondary); margin: 0 0 18px; font-size: 14px; line-height: 1.5; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; padding: 14px; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; }
+    .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+    input[type=text], input[type=password], select { background: var(--surface-0); color: var(--text-primary); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 14px; }
+    button, .filebtn { background: #26262c; color: var(--text-primary); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+    .filebtn input { display: none; }
+    .checks { display: flex; gap: 12px; font-size: 14px; color: var(--text-primary); }
+    .checks label { flex-direction: row; align-items: center; gap: 6px; color: var(--text-primary); font-size: 14px; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .stage { position: relative; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+    .stage canvas { display: block; width: 100%; height: auto; }
+    .legend { display: flex; gap: 16px; align-items: center; font-size: 13px; color: var(--text-secondary); margin: 10px 2px; flex-wrap: wrap; }
+    .legend .item { display: flex; gap: 6px; align-items: center; color: var(--text-primary); }
+    .ramp { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, rgba(204,227,253,.15), #84b9f3, #338ced, #1b64be, #0e3d7e); }
+    .timeline { display: flex; gap: 10px; align-items: center; margin: 8px 0 18px; }
+    .timeline input[type=range] { flex: 1; accent-color: var(--series-1); }
+    .time { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 14px; min-width: 110px; text-align: right; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--text-secondary); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    tr:last-child td { border-bottom: none; }
+    .note { color: var(--text-secondary); font-size: 13px; margin-top: 10px; line-height: 1.5; }
+    #tip { position: fixed; pointer-events: none; background: #26262c; border: 1px solid var(--line); color: var(--text-primary); padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; z-index: 5; }
+    #status { color: var(--text-secondary); font-size: 13px; }
+    a { color: var(--series-1); }
+  </style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Gaze viewer</h1>
+  <p class="sub">Where viewers pointed their heads on the picture, by viewing mode. Load the study log (CSV) and the same video. Head direction is not eye gaze: it shows roughly where attention went, not the exact spot. <a href="index.html">← Back to the theater</a></p>
+
+  <div class="filters">
+    <label class="filebtn">Load log CSV…<input id="csvFile" type="file" accept=".csv,text/csv"></label>
+    <label>Export token (Netlify)<input id="token" type="password" placeholder="EXPORT_TOKEN" size="14"></label>
+    <button id="fetchLog" type="button">Fetch from Netlify</button>
+    <label class="filebtn">Load video…<input id="vidFile" type="file" accept="video/*"></label>
+    <label>Letterbox
+      <select id="letterbox"><option value="">None</option><option value="2.39">2.39 : 1</option><option value="2.0">2.00 : 1</option><option value="1.85">1.85 : 1</option></select>
+    </label>
+    <label>Show
+      <select id="view">
+        <option value="dots">Dots (±0.25 s around now)</option>
+        <option value="heat">Heatmap (whole clip)</option>
+        <option value="heatwin">Heatmap (±1 s around now)</option>
+      </select>
+    </label>
+    <label>Participant<select id="pidSel"><option value="">All participants</option></select></label>
+    <div class="checks" id="condChecks"></div>
+    <span id="status">No log loaded.</span>
+  </div>
+
+  <div class="stage"><canvas id="cv" width="1600" height="670"></canvas></div>
+  <div class="legend" id="legend"></div>
+  <div class="timeline">
+    <button id="play" type="button">Play</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0">
+    <span class="time" id="time">0.0 / 0.0 s</span>
+  </div>
+
+  <table id="stats">
+    <thead><tr><th>Mode</th><th>Participants</th><th>Head samples</th><th>Head ray on picture</th><th>Mean |yaw|</th><th>Yaw spread (SD)</th><th>Presence (1–7)</th><th>Discomfort (1–7)</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="note">“Head ray on picture” is the share of samples (while the clip played) where the head's forward direction hit the picture. Yaw is degrees left (−) or right (+) of the screen's centre. Ratings are the two questions asked after each clip.</p>
+</div>
+<div id="tip"></div>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Immersive Theater: flat vs curved vs dome</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <!-- Setup panel (shown before entering VR / preview) -->
+  <main id="setup" class="panel">
+    <h1>Immersive Theater</h1>
+    <p class="lede">Watch a clip on a <b>flat screen</b>, a <b>curved screen</b> or a <b>180° dome</b>, in a Meta Quest browser or on this screen. Study mode runs all three in a counterbalanced order, asks two quick ratings after each, and logs where the viewer's head is pointing.</p>
+
+    <fieldset>
+      <legend>Video</legend>
+      <label>Video URL
+        <input id="videoUrl" type="text" value="videos/immer.mp4" spellcheck="false">
+      </label>
+      <div class="row">
+        <button id="loadUrl" type="button">Load URL</button>
+        <label class="filebtn">Load file from this device…
+          <input id="videoFile" type="file" accept="video/*">
+        </label>
+      </div>
+      <label>Letterbox (black bars baked into the video)
+        <select id="letterbox">
+          <option value="">None / already cropped</option>
+          <option value="2.39">Crop to 2.39 : 1 (scope)</option>
+          <option value="2.0">Crop to 2.00 : 1</option>
+          <option value="1.85">Crop to 1.85 : 1</option>
+        </select>
+      </label>
+      <p id="videoInfo" class="hint">No video loaded yet.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Study</legend>
+      <label>Participant ID
+        <input id="pid" type="text" placeholder="e.g. P01" spellcheck="false">
+      </label>
+      <label>Condition order
+        <select id="order">
+          <option value="auto">Auto from participant number (P01→1, P02→2, …)</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <div class="row big">
+      <button id="startStudy" class="primary" type="button">Start study</button>
+      <button id="freeView" type="button">Free view</button>
+    </div>
+    <p id="xrStatus" class="hint">Checking for VR support…</p>
+
+    <details>
+      <summary>Controls</summary>
+      <table class="controls">
+        <tr><th></th><th>Quest controllers</th><th>Keyboard / mouse</th></tr>
+        <tr><td>Start / confirm / play-pause</td><td>Trigger</td><td>Space or Enter</td></tr>
+        <tr><td>Change rating</td><td>Thumbstick left/right</td><td>← / →</td></tr>
+        <tr><td>Next mode (free view)</td><td>A or X</td><td>M</td></tr>
+        <tr><td>Recenter screen in front of you</td><td>B or Y</td><td>R</td></tr>
+        <tr><td>Seek ±5 s (free view)</td><td>Thumbstick left/right</td><td>← / →</td></tr>
+        <tr><td>Look around</td><td>Turn your head</td><td>Drag with the mouse</td></tr>
+      </table>
+    </details>
+
+    <div class="row small">
+      <button id="downloadCsv" type="button">Download this session's log (CSV)</button>
+      <a href="viewer.html">Open the gaze viewer →</a>
+    </div>
+    <p id="logStatus" class="hint"></p>
+  </main>
+
+  <!-- Compact bar for desktop preview -->
+  <div id="hud" class="hidden">
+    <button data-mode="flat" type="button">Flat</button>
+    <button data-mode="curved" type="button">Curved</button>
+    <button data-mode="dome" type="button">Dome</button>
+    <span class="sep"></span>
+    <button id="hudPlay" type="button">Play / Pause</button>
+    <button id="hudRecenter" type="button">Recenter</button>
+    <button id="hudExit" type="button">Exit</button>
+    <span id="hudInfo"></span>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
